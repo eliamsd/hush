@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hush</title>
+<style>
+  :root{--bg:#0c0c0d;--panel:#141416;--line:#232327;--text:#ececef;--dim:#8b8b93;--acc:#c8ff5a;--cmd:#8b9cff;--bad:#ff6b6b;--r:12px}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 ui-sans-serif,-apple-system,"Segoe UI",Inter,sans-serif;display:flex;min-height:100vh}
+  nav{width:210px;border-right:1px solid var(--line);padding:22px 14px;position:sticky;top:0;height:100vh}
+  .logo{font-weight:700;font-size:20px;letter-spacing:-.02em;padding:0 10px 18px}
+  .logo span{color:var(--acc)}
+  nav button{display:block;width:100%;text-align:left;background:none;border:0;color:var(--dim);padding:9px 10px;border-radius:8px;font:inherit;cursor:pointer}
+  nav button:hover{color:var(--text)}
+  nav button.on{background:var(--panel);color:var(--text)}
+  main{flex:1;padding:34px 44px;max-width:980px}
+  h1{font-size:26px;letter-spacing:-.02em;margin:0 0 4px}
+  .sub{color:var(--dim);margin:0 0 26px}
+  section{display:none}section.on{display:block}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:26px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px}
+  .big{font-size:30px;font-weight:650;letter-spacing:-.03em}
+  .lbl{color:var(--dim);font-size:12px;text-transform:uppercase;letter-spacing:.06em}
+  .row{display:flex;gap:10px;align-items:center;margin:10px 0}
+  input,select,textarea{background:#0f0f11;border:1px solid var(--line);color:var(--text);border-radius:8px;padding:9px 11px;font:inherit;width:100%}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:#3a3a40}
+  label{display:block;color:var(--dim);font-size:12px;margin:14px 0 6px}
+  .btn{background:var(--acc);color:#111;border:0;border-radius:8px;padding:9px 14px;font-weight:600;cursor:pointer;white-space:nowrap}
+  .ghost{background:none;border:1px solid var(--line);color:var(--text)}
+  .x{background:none;border:0;color:var(--dim);cursor:pointer;font-size:16px}
+  .x:hover{color:var(--bad)}
+  .item{display:flex;gap:12px;align-items:flex-start;padding:14px 0;border-bottom:1px solid var(--line)}
+  .item .t{flex:1;white-space:pre-wrap}
+  .meta{color:var(--dim);font-size:12px;margin-top:4px}
+  .tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:99px;border:1px solid var(--line);color:var(--dim);margin-right:6px}
+  .tag.cmd{color:var(--cmd);border-color:#33386a}
+  .tag.err{color:var(--bad);border-color:#5a2a2a}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .chip{background:var(--panel);border:1px solid var(--line);border-radius:99px;padding:5px 8px 5px 12px;display:flex;gap:6px;align-items:center}
+  table{width:100%;border-collapse:collapse}
+  td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  .toggle{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+  .toggle small{color:var(--dim);display:block}
+  .sw{appearance:none;width:38px;height:22px;background:#2a2a2f;border-radius:99px;position:relative;cursor:pointer;border:0;padding:0;flex:none}
+  .sw:checked{background:var(--acc)}
+  .sw:before{content:"";position:absolute;width:16px;height:16px;border-radius:50%;background:#fff;top:3px;left:3px;transition:.15s}
+  .sw:checked:before{left:19px}
+  kbd{background:var(--panel);border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:1px 6px;font-size:12px}
+  #toast{position:fixed;bottom:20px;right:20px;background:var(--acc);color:#111;padding:9px 14px;border-radius:8px;font-weight:600;opacity:0;transition:.2s}
+  #toast.on{opacity:1}
+  .empty{color:var(--dim);padding:30px 0;text-align:center}
+</style>
+</head>
+<body>
+<nav>
+  <div class="logo">hush<span>.</span></div>
+  <button data-tab="home" class="on">Home</button>
+  <button data-tab="history">History</button>
+  <button data-tab="dictionary">Dictionary</button>
+  <button data-tab="snippets">Snippets</button>
+  <button data-tab="styles">Styles</button>
+  <button data-tab="settings">Settings</button>
+</nav>
+<main>
+  <!-- HOME -->
+  <section id="home" class="on">
+    <h1>Talk, don't type.</h1>
+    <p class="sub" id="howto"></p>
+    <div class="grid">
+      <div class="card"><div class="lbl">Words dictated</div><div class="big" id="s-words">0</div></div>
+      <div class="card"><div class="lbl">Speaking speed</div><div class="big"><span id="s-wpm">0</span> <small style="font-size:14px;color:var(--dim)">wpm</small></div></div>
+      <div class="card"><div class="lbl">Time saved</div><div class="big"><span id="s-saved">0</span> <small style="font-size:14px;color:var(--dim)">min</small></div></div>
+      <div class="card"><div class="lbl">Streak</div><div class="big"><span id="s-streak">0</span> <small style="font-size:14px;color:var(--dim)">days</small></div></div>
+    </div>
+    <div class="lbl" style="margin-bottom:6px">Recent</div>
+    <div id="recent"></div>
+  </section>
+
+  <!-- HISTORY -->
+  <section id="history">
+    <h1>History</h1>
+    <p class="sub">Everything you've dictated, stored only on this computer.</p>
+    <div class="row"><input id="q" placeholder="Search…"><button class="btn ghost" id="clear-hist">Clear all</button></div>
+    <div id="hist"></div>
+  </section>
+
+  <!-- DICTIONARY -->
+  <section id="dictionary">
+    <h1>Dictionary</h1>
+    <p class="sub">Names, slang and jargon you want spelled right. These bias the transcriber and the formatter.</p>
+    <div class="row"><input id="word" placeholder="Add a word, e.g. Supabase"><button class="btn" id="add-word">Add</button></div>
+    <div class="chips" id="words"></div>
+    <h2 style="font-size:16px;margin-top:34px">Replacements</h2>
+    <p class="sub" style="margin-bottom:10px">When it hears the left side, it writes the right side.</p>
+    <div class="row"><input id="rep-from" placeholder="Heard as… (e.g. nebula labs)"><input id="rep-to" placeholder="Write as… (e.g. Nebbia Labs)"><button class="btn" id="add-rep">Add</button></div>
+    <table id="reps"></table>
+  </section>
+
+  <!-- SNIPPETS -->
+  <section id="snippets">
+    <h1>Snippets</h1>
+    <p class="sub">Say a short cue, get the full text. Say it alone to paste it exactly, or mid-sentence to expand inline.</p>
+    <label>Cue</label><input id="sn-cue" placeholder="my calendly link">
+    <label>Expands to</label><textarea id="sn-text" rows="3" placeholder="https://calendly.com/…"></textarea>
+    <div class="row"><button class="btn" id="add-sn">Save snippet</button></div>
+    <table id="sns"></table>
+  </section>
+
+  <!-- STYLES -->
+  <section id="styles">
+    <h1>Styles</h1>
+    <p class="sub">Your writing tone changes with the app you're in.</p>
+    <div id="style-rows"></div>
+    <div class="row" style="margin-top:20px"><button class="btn" id="save-styles">Save styles</button></div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section id="settings">
+    <h1>Settings</h1>
+    <p class="sub">Keys are stored in <code>~/.hush/config.json</code> on this computer only.</p>
+    <div class="two">
+      <div>
+        <label>Transcription</label>
+        <select id="transcription_provider"><option value="groq">Groq Whisper (fastest, very cheap)</option><option value="openai">OpenAI</option><option value="local">Local Whisper (offline, free)</option></select>
+        <label>Formatting / command mode AI</label>
+        <select id="cleanup_provider"><option value="groq">Groq Llama</option><option value="openai">OpenAI</option><option value="anthropic">Anthropic</option><option value="ollama">Ollama (local)</option><option value="none">None (basic cleanup only)</option></select>
+        <label>Language</label>
+        <select id="language"></select>
+      </div>
+      <div>
+        <label>Groq API key</label><input id="key-groq" placeholder="gsk_…">
+        <label>OpenAI API key</label><input id="key-openai" placeholder="sk-…">
+        <label>Anthropic API key</label><input id="key-anthropic" placeholder="sk-ant-…">
+      </div>
+    </div>
+    <div class="two">
+      <div><label>Dictation key (hold)</label><input id="hk-dictate"></div>
+      <div><label>Command-mode modifier (hold with it)</label><input id="hk-cmd"></div>
+    </div>
+    <p class="meta">Key names: ctrl_r, alt_r, cmd_r, shift, f13… Changes to hotkeys apply after restarting Hush.</p>
+    <div style="margin-top:18px">
+      <div class="toggle"><div>Smart formatting<small>Removes fillers, applies self-corrections, makes lists.</small></div><input type="checkbox" class="sw" id="smart_formatting"></div>
+      <div class="toggle"><div>Whisper mode<small>Boosts quiet speech so you can talk softly.</small></div><input type="checkbox" class="sw" id="whisper_mode"></div>
+      <div class="toggle"><div>"Press enter" voice command<small>End with "press enter" to send.</small></div><input type="checkbox" class="sw" id="voice_enter"></div>
+      <div class="toggle"><div>Restore clipboard<small>Put your clipboard back after pasting.</small></div><input type="checkbox" class="sw" id="restore_clipboard"></div>
+      <div class="toggle"><div>Floating indicator<small>Shows the pill while listening.</small></div><input type="checkbox" class="sw" id="show_overlay"></div>
+      <div class="toggle"><div>Sounds</div><input type="checkbox" class="sw" id="sounds"></div>
+    </div>
+    <div class="row" style="margin-top:20px"><button class="btn" id="save-settings">Save settings</button></div>
+  </section>
+</main>
+<div id="toast"></div>
+
+<script>
+const TOKEN = new URLSearchParams(location.search).get("t");
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let S = null;
+
+async function api(path, body) {
+  const r = await fetch(path, {method: body ? "POST" : "GET", headers: {"X-Hush-Token": TOKEN, "Content-Type": "application/json"}, body: body ? JSON.stringify(body) : undefined});
+  return r.json();
+}
+function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("on");setTimeout(()=>t.classList.remove("on"),1400)}
+async function save(patch, msg="Saved"){await api("/api/config", patch); toast(msg); await load();}
+
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("nav button, section").forEach(e => e.classList.remove("on"));
+  b.classList.add("on"); $("#"+b.dataset.tab).classList.add("on");
+});
+
+function ago(ts){const s=(Date.now()/1000-ts);if(s<60)return"just now";if(s<3600)return Math.floor(s/60)+"m ago";if(s<86400)return Math.floor(s/3600)+"h ago";return new Date(ts*1000).toLocaleDateString()}
+function entry(e, del=true){
+  const tags = `<span class="tag ${e.mode==='command'?'cmd':''}">${esc(e.mode)}</span>${e.app?`<span class="tag">${esc(e.app)}</span>`:""}${e.error?`<span class="tag err">error</span>`:""}`;
+  return `<div class="item"><div class="t">${esc(e.final || e.error || e.raw)}<div class="meta">${tags}${ago(e.ts)} · ${e.words} words · ${e.latency_ms} ms</div></div>
+    <button class="x" title="Copy" onclick='navigator.clipboard.writeText(${JSON.stringify(e.final||"")});toast("Copied")'>⧉</button>
+    ${del?`<button class="x" title="Delete" onclick="delEntry(${e.id})">✕</button>`:""}</div>`;
+}
+async function delEntry(id){await api("/api/history/delete",{id});load()}
+$("#clear-hist").onclick = async () => { if(confirm("Delete all history?")){await api("/api/history/clear",{});load()} };
+let qt; $("#q").oninput = () => {clearTimeout(qt); qt=setTimeout(load,200)};
+
+function render(){
+  const c = S.config, st = S.stats;
+  $("#howto").innerHTML = `Hold <kbd>${esc(c.hotkeys.dictate)}</kbd> and talk. Double-tap it for hands-free. Hold <kbd>${esc(c.hotkeys.dictate)}</kbd> + <kbd>${esc(c.hotkeys.command_modifier)}</kbd> to edit selected text by voice. <kbd>esc</kbd> cancels.`;
+  $("#s-words").textContent = st.words.toLocaleString(); $("#s-wpm").textContent = st.wpm;
+  $("#s-saved").textContent = st.minutes_saved; $("#s-streak").textContent = st.streak_days;
+  $("#recent").innerHTML = S.history.slice(0,5).map(e=>entry(e,false)).join("") || `<div class="empty">Nothing yet. Hold your hotkey and say something.</div>`;
+  $("#hist").innerHTML = S.history.map(e=>entry(e)).join("") || `<div class="empty">No history.</div>`;
+
+  const d = c.dictionary;
+  $("#words").innerHTML = d.words.map((w,i)=>`<span class="chip">${esc(w)}<button class="x" onclick="rmWord(${i})">✕</button></span>`).join("");
+  $("#reps").innerHTML = Object.entries(d.replacements).map(([a,b])=>`<tr><td>${esc(a)}</td><td>→</td><td>${esc(b)}</td><td style="text-align:right"><button class="x" data-rep="${esc(a)}">✕</button></td></tr>`).join("");
+  document.querySelectorAll("[data-rep]").forEach(b=>b.onclick=()=>{const r={...d.replacements};delete r[b.dataset.rep];save({dictionary:{replacements:r}},"Removed")});
+
+  $("#sns").innerHTML = Object.entries(c.snippets).map(([a,b])=>`<tr><td><b>${esc(a)}</b></td><td style="white-space:pre-wrap;color:var(--dim)">${esc(b)}</td><td style="text-align:right"><button class="x" data-sn="${esc(a)}">✕</button></td></tr>`).join("");
+  document.querySelectorAll("[data-sn]").forEach(b=>b.onclick=()=>{const s={...c.snippets};delete s[b.dataset.sn];save({snippets:s},"Removed")});
+
+  const opts = ["formal","casual","very_casual","excited"];
+  const names = {personal:"Personal messages",work:"Work messages",email:"Email",other:"Everything else"};
+  $("#style-rows").innerHTML = Object.keys(names).map(k=>`<div class="card" style="margin-bottom:12px"><div class="row" style="margin:0"><div style="flex:1"><b>${names[k]}</b>${k!=="other"?`<div class="meta">Apps (comma separated)</div><input data-apps="${k}" value="${esc((c.style_apps[k]||[]).join(", "))}">`:""}</div>
+    <select data-style="${k}" style="width:170px">${opts.map(o=>`<option ${c.styles[k]===o?"selected":""} value="${o}">${o.replace("_"," ")}</option>`).join("")}</select></div></div>`).join("");
+
+  for (const id of ["transcription_provider","cleanup_provider"]) $("#"+id).value = c[id];
+  for (const id of ["smart_formatting","whisper_mode","voice_enter","restore_clipboard","show_overlay","sounds"]) $("#"+id).checked = c[id];
+  for (const k of ["groq","openai","anthropic"]) $("#key-"+k).value = c.api_keys[k] || "";
+  $("#hk-dictate").value = c.hotkeys.dictate; $("#hk-cmd").value = c.hotkeys.command_modifier;
+  const langs = {auto:"Auto-detect",en:"English",es:"Spanish",fr:"French",de:"German",it:"Italian",pt:"Portuguese",ja:"Japanese",ko:"Korean",zh:"Chinese",yue:"Cantonese",hi:"Hindi",ar:"Arabic",ru:"Russian",tl:"Tagalog",vi:"Vietnamese",nl:"Dutch",pl:"Polish",tr:"Turkish",haw:"Hawaiian"};
+  $("#language").innerHTML = Object.entries(langs).map(([k,v])=>`<option value="${k}" ${c.language===k?"selected":""}>${v}</option>`).join("");
+}
+function rmWord(i){const w=[...S.config.dictionary.words];w.splice(i,1);save({dictionary:{words:w}},"Removed")}
+$("#add-word").onclick = () => {const v=$("#word").value.trim(); if(!v) return; $("#word").value=""; save({dictionary:{words:[...S.config.dictionary.words, v]}}, "Added");};
+$("#word").onkeydown = e => {if(e.key==="Enter") $("#add-word").click()};
+$("#add-rep").onclick = () => {const a=$("#rep-from").value.trim(), b=$("#rep-to").value.trim(); if(!a||!b) return; $("#rep-from").value=$("#rep-to").value=""; save({dictionary:{replacements:{...S.config.dictionary.replacements,[a]:b}}},"Added")};
+$("#add-sn").onclick = () => {const a=$("#sn-cue").value.trim(), b=$("#sn-text").value; if(!a||!b) return; $("#sn-cue").value=$("#sn-text").value=""; save({snippets:{...S.config.snippets,[a]:b}},"Snippet saved")};
+$("#save-styles").onclick = () => {
+  const styles={}, style_apps={};
+  document.querySelectorAll("[data-style]").forEach(s=>styles[s.dataset.style]=s.value);
+  document.querySelectorAll("[data-apps]").forEach(i=>style_apps[i.dataset.apps]=i.value.split(",").map(x=>x.trim().toLowerCase()).filter(Boolean));
+  save({styles, style_apps});
+};
+$("#save-settings").onclick = () => {
+  const p = {transcription_provider:$("#transcription_provider").value, cleanup_provider:$("#cleanup_provider").value, language:$("#language").value,
+    api_keys:{groq:$("#key-groq").value.trim(), openai:$("#key-openai").value.trim(), anthropic:$("#key-anthropic").value.trim()},
+    hotkeys:{dictate:$("#hk-dictate").value.trim(), command_modifier:$("#hk-cmd").value.trim()}};
+  for (const id of ["smart_formatting","whisper_mode","voice_enter","restore_clipboard","show_overlay","sounds"]) p[id]=$("#"+id).checked;
+  save(p);
+};
+async function load(){ S = await api("/api/state?q="+encodeURIComponent($("#q").value||"")); render(); }
+load(); setInterval(()=>{ if(document.visibilityState==="visible" && !document.activeElement.matches("input,textarea,select")) load(); }, 4000);
+</script>
+</body>
+</html>

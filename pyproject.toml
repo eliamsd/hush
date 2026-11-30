@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "hush"
+version = "0.1.0"
+description = "Open-source voice dictation: hold a key, talk, and polished text appears in any app."
+readme = "README.md"
+license = { text = "MIT" }
+authors = [{ name = "Eliam Udani", email = "eliambuilds@gmail.com" }]
+requires-python = ">=3.10"
+keywords = ["dictation", "speech-to-text", "whisper", "voice", "productivity"]
+dependencies = [
+  "numpy>=1.24",
+  "sounddevice>=0.4.6",
+  "pynput>=1.7.6",
+  "pyperclip>=1.8.2",
+  "requests>=2.31",
+  "pyobjc-framework-Cocoa>=10; sys_platform == 'darwin'",
+  "psutil>=5.9; sys_platform == 'win32'",
+  "pystray>=0.19; sys_platform != 'darwin'",
+  "Pillow>=10; sys_platform != 'darwin'",
+]
+
+[project.optional-dependencies]
+local = ["faster-whisper>=1.0"]
+dev = ["pytest>=8"]
+
+[project.scripts]
+hush = "hush.app:main"
+
+[project.urls]
+Homepage = "https://github.com/eliamsd/hush"
+
+[tool.setuptools]
+packages = ["hush"]
+
+[tool.setuptools.package-data]
+hush = ["dashboard.html"]
