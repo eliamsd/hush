@@ -151,21 +151,21 @@ function renderHome() {
     ? `<div class="list"><div class="empty"><h3>Nothing matches “${esc(query)}”</h3>Try another word.</div></div>`
     : `<div class="list"><div class="empty"><h3>Your dictations land here</h3>Click into any text box, hold ${kbd(hk.dictate)} and talk. Let go and the text appears.</div></div>`;
 
-  $("#main").innerHTML = `<div class="view">
+  $("#main").innerHTML = `<section class="view">
     <div class="head"><div><h1>${esc(greeting())}</h1></div><div class="stats">${statPills}</div></div>
     <div class="card hero-card">
       <div>
-        <h2>Hold ${kbd(hk.dictate, "lg")} to dictate in any app</h2>
-        <p>Double-tap it to keep listening hands-free. Hold it with ${kbd(hk.command_modifier)} to rewrite selected text by voice.</p>
+        <p class="hero-title">Hold ${kbd(hk.dictate, "lg")} to dictate in any app</p>
+        <p class="hero-sub">Double-tap it to keep listening hands-free. Hold it with ${kbd(hk.command_modifier)} to rewrite selected text by voice.</p>
       </div>
       <div class="wave" id="wave" aria-hidden="true">${IDLE_WAVE.map((v) => `<i style="height:${4 + v * .55 * 32}px"></i>`).join("")}</div>
     </div>
     <div class="section">
       <div class="section-head"><h2>History</h2>
-        <div class="search" style="width:280px">${icon("search", "sm")}<input class="input" id="q" type="search" placeholder="Search history" aria-label="Search history" value="${esc(query)}"></div>
+        <div class="search-wrap"><label for="q">Search</label><div class="search" style="width:260px">${icon("search", "sm")}<input class="input" id="q" type="search" placeholder="Words, apps…" value="${esc(query)}"></div></div>
       </div>
       ${groups.length ? groups.map((g) => `<div class="day"><p class="day-label">${esc(g.label)}</p><div class="list">${g.items.map(entry).join("")}</div></div>`).join("") : empty}
-    </div></div>`;
+    </div></section>`;
 
   let qt;
   $("#q").addEventListener("input", (e) => {
@@ -251,7 +251,7 @@ function renderNotesKeepFocus() {
 function renderDictionary() {
   const d = S.config.dictionary;
   const reps = Object.entries(d.replacements);
-  $("#main").innerHTML = `<div class="view">
+  $("#main").innerHTML = `<section class="view">
     <div class="head"><div><h1>Dictionary</h1><p class="lede">Names, slang and jargon you want spelled your way. Hush uses these when it listens and when it cleans up.</p></div></div>
     <form class="row" id="add-word" autocomplete="off">
       <label for="word" class="sr">New word</label>
@@ -270,7 +270,7 @@ function renderDictionary() {
         <button class="btn">${icon("plus", "sm")}Add</button>
       </form>
       ${reps.length ? `<div class="list" style="margin-top:16px">${reps.map(([a, b]) => `<div class="list-row"><span class="grow mono muted" style="flex:1">${esc(a)}</span>${icon("chevron-right", "sm")}<span style="flex:1">${esc(b)}</span><div class="actions"><button class="icon-btn danger" data-rm-rep="${esc(a)}" aria-label="Remove replacement">${icon("trash-2", "sm")}</button></div></div>`).join("")}</div>` : ""}
-    </div></div>`;
+    </div></section>`;
   $("#add-word").onsubmit = async (e) => {
     e.preventDefault(); const v = $("#word").value.trim(); if (!v) return;
     if (d.words.some((w) => w.toLowerCase() === v.toLowerCase())) return toast("Already in your dictionary", "circle-help");
@@ -290,7 +290,7 @@ let editingCue = null;
 function renderSnippets() {
   const sn = Object.entries(S.config.snippets);
   const editing = editingCue !== null;
-  $("#main").innerHTML = `<div class="view">
+  $("#main").innerHTML = `<section class="view">
     <div class="head"><div><h1>Snippets</h1><p class="lede">Say a short cue and get the full text. Say the cue on its own to paste it exactly, or mid-sentence to drop it in.</p></div>
       ${editing ? "" : `<button class="btn primary" id="new-sn">${icon("plus", "sm")}New snippet</button>`}</div>
     ${editing ? `<form class="card" id="sn-form" style="padding:24px;margin-bottom:32px;display:grid;gap:16px" autocomplete="off">
@@ -304,7 +304,7 @@ function renderSnippets() {
         <div class="actions"><button class="icon-btn" data-edit="${esc(cue)}" aria-label="Edit">${icon("pencil", "sm")}</button><button class="icon-btn danger" data-rm="${esc(cue)}" aria-label="Delete">${icon("trash-2", "sm")}</button></div>
       </div>`).join("")}</div>`
       : editing ? "" : `<div class="list"><div class="empty"><h3>No snippets yet</h3>Good first ones: your email, a scheduling link, your address, a sign-off.</div></div>`}
-  </div>`;
+  </section>`;
   if (!editing) $("#new-sn").onclick = () => { editingCue = ""; renderSnippets(); $("#cue").focus(); };
   else {
     $("#cancel-sn").onclick = () => { editingCue = null; renderSnippets(); };
@@ -346,7 +346,7 @@ function renderStyle() {
   const c = S.config, cur = c.styles[styleCat];
   const sample = SAMPLE[styleCat === "email" ? "email" : "chat"];
   const apps = c.style_apps[styleCat] || [];
-  $("#main").innerHTML = `<div class="view">
+  $("#main").innerHTML = `<section class="view">
     <div class="head"><div><h1>Style</h1><p class="lede">Hush matches its tone to the app you're typing in. Pick how you sound in each.</p></div></div>
     <div class="seg" role="tablist" aria-label="App category">
       ${Object.entries(CATS).map(([k, v]) => `<button role="tab" aria-selected="${k === styleCat}" data-cat="${k}">${v}</button>`).join("")}
@@ -363,7 +363,7 @@ function renderStyle() {
         ${apps.map((a, i) => `<span class="chip">${esc(a)}<button class="icon-btn" data-rm-app="${i}" aria-label="Remove ${esc(a)}">${icon("x", "sm")}</button></span>`).join("")}
         <form id="add-app" class="row" autocomplete="off"><label for="app-name" class="sr">Add app</label><input class="input" id="app-name" placeholder="Add an app" style="width:160px;min-height:30px;padding:4px 12px;border-radius:999px"></form>
       </div></div>` : `<p class="hint" style="margin-top:24px">Used for every app not listed under the other three.</p>`}
-  </div>`;
+  </section>`;
   $$("[data-cat]").forEach((b) => b.onclick = () => { styleCat = b.dataset.cat; renderStyle(); $(`[data-cat="${styleCat}"]`).focus(); });
   $$("[data-style]").forEach((b) => b.onclick = async () => { await save({ styles: { [styleCat]: b.dataset.style } }, `${CATS[styleCat]}: ${STYLES[b.dataset.style][0]}`); renderStyle(); });
   if (styleCat !== "other") {
@@ -513,7 +513,7 @@ function openOnboarding() {
   obStep = 0;
   $("#layer").innerHTML = `<div class="onboard" role="dialog" aria-modal="true" aria-label="Set up Hush">
     <div class="onboard-top"><div class="brand" style="padding:0"><span class="brand-mark"><svg class="i"><use href="#i-audio-lines"/></svg></span>Hush</div><div class="dots" aria-hidden="true">${"<i></i>".repeat(4)}</div></div>
-    <div id="ob-step" style="display:grid"></div>
+    <div id="ob-step" style="display:grid" aria-live="polite"></div>
     <div class="onboard-foot"><button class="btn ghost" id="ob-back">${icon("arrow-left", "sm")}Back</button><button class="btn primary lg" id="ob-next">Continue</button></div>
   </div>`;
   $("#ob-back").onclick = () => { if (obStep > 0) { obStep--; obRender(); } };
@@ -583,7 +583,8 @@ function obRender() {
       </div></div>`;
     $("#ob-cap").onclick = (e) => captureKey(e.currentTarget, { onDone: async (k) => { await save({ hotkeys: { dictate: k } }, null); obRender(); } });
   }
-  const h = $("#ob-step h1"); if (h) { h.tabIndex = -1; h.focus(); }
+  const first = $("#ob-step input, #ob-step select, #ob-step textarea") || $("#ob-next");
+  if (obStep > 0) first.focus();
 }
 
 /* ============================================================ STATUS */
