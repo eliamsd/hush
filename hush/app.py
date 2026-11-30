@@ -8,13 +8,11 @@ import signal
 import sys
 import threading
 import time
-import webbrowser
-
 from . import __version__
 from .config import CONFIG_PATH, IS_MAC, Config
 
 
-def _tray(cfg: Config, dash, engine, quit_fn):
+def _tray(cfg: Config, dash, engine, quit_fn, open_window):
     """System tray icon on Windows/Linux. (On macOS Tk owns the main thread,
     so use the dashboard shortcut instead.)"""
     if IS_MAC:
@@ -37,7 +35,7 @@ def _tray(cfg: Config, dash, engine, quit_fn):
         return _f
 
     menu = pystray.Menu(
-        pystray.MenuItem("Open dashboard", lambda *_: webbrowser.open(dash.url), default=True),
+        pystray.MenuItem("Open Hush", lambda *_: open_window(dash.url), default=True),
         pystray.MenuItem("Paste last dictation", lambda *_: engine.repaste_last()),
         pystray.MenuItem("Smart formatting", toggle("smart_formatting"), checked=lambda _: cfg["smart_formatting"]),
         pystray.MenuItem("Sounds", toggle("sounds"), checked=lambda _: cfg["sounds"]),
@@ -50,6 +48,7 @@ def _tray(cfg: Config, dash, engine, quit_fn):
 
 
 def run(open_dash: bool = False) -> None:
+    from .window import open_window
     from .dashboard import Dashboard
     from .engine import Engine
     from .history import History
@@ -58,14 +57,21 @@ def run(open_dash: bool = False) -> None:
 
     cfg = Config()
     history = History()
+    history.prune(int(cfg["history_days"] or 0))
     overlay = Overlay(enabled=cfg["show_overlay"])
     engine = Engine(cfg, history, ui=overlay)
     overlay.level_fn = lambda: engine.recorder.level
 
+    machine = None
+
     def on_config_change():
         overlay.enabled = cfg["show_overlay"]
+        if machine is not None:  # new shortcuts apply right away
+            hk = cfg["hotkeys"]
+            machine.dictate, machine.cmd_mod = hk["dictate"], hk["command_modifier"]
+            machine.double_tap = cfg["double_tap_ms"] / 1000
 
-    dash = Dashboard(cfg, history, on_change=on_config_change)
+    dash = Dashboard(cfg, history, engine=engine, on_change=on_config_change)
     try:
         dash.start()
     except OSError as e:
@@ -85,7 +91,7 @@ def run(open_dash: bool = False) -> None:
 
     shortcuts = keyboard.GlobalHotKeys({
         hk["paste_last"]: lambda: threading.Thread(target=engine.repaste_last, daemon=True).start(),
-        hk["open_dashboard"]: lambda: webbrowser.open(dash.url),
+        hk["open_dashboard"]: lambda: open_window(dash.url),
     })
     shortcuts.daemon = True
     shortcuts.start()
@@ -103,7 +109,7 @@ def run(open_dash: bool = False) -> None:
             tray.stop()
         overlay.quit()
 
-    tray = _tray(cfg, dash, engine, quit_app)
+    tray = _tray(cfg, dash, engine, quit_app, open_window)
     signal.signal(signal.SIGINT, quit_app)
 
     print(f"""
@@ -114,17 +120,16 @@ def run(open_dash: bool = False) -> None:
   Hold   {hk['dictate']} + {hk['command_modifier']}   command mode: edit selected text by voice
   Esc               cancel
   {hk['paste_last']:<17} paste last dictation
-  {hk['open_dashboard']:<17} open dashboard
+  {hk['open_dashboard']:<17} open the Hush app
 
-  Dashboard: {dash.url}
+  App:    {dash.url}
   Config:    {CONFIG_PATH}
   Ctrl+C to quit.
 """)
-    if not (cfg.api_key("groq") or cfg.api_key("openai")) and cfg["transcription_provider"] != "local":
-        print("  ! No API key yet. Run `hush setup` or add one in the dashboard.\n")
-        open_dash = True
+    if not cfg["onboarded"]:
+        open_dash = True  # first run: the app walks through setup
     if open_dash:
-        webbrowser.open(dash.url)
+        open_window(dash.url)
 
     if cfg["show_overlay"] or IS_MAC:
         # Tk must own the main thread; also keeps Ctrl+C responsive via polling
@@ -196,7 +201,7 @@ def doctor() -> None:
 
 def main() -> None:
     ap = argparse.ArgumentParser(prog="hush", description="Voice dictation that types for you, anywhere.")
-    ap.add_argument("command", nargs="?", default="run", choices=["run", "setup", "doctor", "dashboard"])
+    ap.add_argument("command", nargs="?", default="run", choices=["run", "app", "setup", "doctor", "dashboard"])
     ap.add_argument("--version", action="version", version=__version__)
     a = ap.parse_args()
     if a.command == "setup":
@@ -204,7 +209,7 @@ def main() -> None:
     elif a.command == "doctor":
         doctor()
     else:
-        run(open_dash=a.command == "dashboard")
+        run(open_dash=a.command in ("app", "dashboard"))
 
 
 if __name__ == "__main__":

@@ -186,3 +186,17 @@ def test_dashboard_auth_and_config(cfg, tmp_path):
         assert "<title>Hush</title>" in html
     finally:
         d.stop()
+
+
+def test_notes_and_retention(tmp_path):
+    import time as _t
+
+    h = History(tmp_path / "h.db")
+    n = h.save_note("first")
+    h.save_note("first, edited", n["id"])
+    assert [x["text"] for x in h.notes()] == ["first, edited"]
+    h.delete_note(n["id"])
+    assert h.notes() == []
+    h.add(app="a", mode="dictate", raw="old", final="old", seconds=1, latency_ms=1, ts=_t.time() - 40 * 86400)
+    h.add(app="a", mode="dictate", raw="new", final="new", seconds=1, latency_ms=1)
+    assert h.prune(30) == 1 and [e["final"] for e in h.list()] == ["new"]

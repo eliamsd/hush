@@ -53,6 +53,12 @@ DEFAULTS: dict = {
     "sounds": True,
     "min_recording_ms": 250,
     "dashboard_port": 5757,
+    # --- app ---------------------------------------------------------------
+    "name": "",  # used for the greeting on Home
+    "theme": "system",  # system | dark | light
+    "input_device": None,  # None = system default microphone
+    "history_days": 0,  # 0 = keep forever
+    "onboarded": False,
     # --- personalisation -------------------------------------------------
     "dictionary": {
         "words": [],  # names/jargon to spell correctly, e.g. "Nebbia", "Supabase"

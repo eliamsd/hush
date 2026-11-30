@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<title>Hush</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23e9edf3'/%3E%3Cpath d='M9 13v6M13 10v12M17 7v18M21 11v10M25 14v4' stroke='%230a0d14' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preload" href="fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="sprite"></div>
+<div class="app">
+  <aside class="side">
+    <div class="brand"><span class="brand-mark"><svg class="i"><use href="#i-audio-lines"/></svg></span>Hush</div>
+    <nav aria-label="Main">
+      <button class="nav-item" data-view="home"><svg class="i"><use href="#i-house"/></svg>Home</button>
+      <button class="nav-item" data-view="notes"><svg class="i"><use href="#i-notebook-pen"/></svg>Notes</button>
+      <button class="nav-item" data-view="dictionary"><svg class="i"><use href="#i-book-a"/></svg>Dictionary</button>
+      <button class="nav-item" data-view="snippets"><svg class="i"><use href="#i-text-cursor-input"/></svg>Snippets</button>
+      <button class="nav-item" data-view="style"><svg class="i"><use href="#i-pen-line"/></svg>Style</button>
+    </nav>
+    <div class="side-foot">
+      <button class="nav-item" id="open-settings"><svg class="i"><use href="#i-settings"/></svg>Settings</button>
+      <div class="status" id="status" data-state="idle" role="status" aria-live="polite"><span class="dot"></span><span id="status-text">Ready</span></div>
+    </div>
+  </aside>
+  <main class="main" id="main" tabindex="-1"></main>
+</div>
+<div id="layer"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="app.js"></script>
+</body>
+</html>

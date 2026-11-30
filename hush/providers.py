@@ -130,3 +130,28 @@ def strip_wrapping(text: str) -> str:
     if len(t) > 1 and t[0] == t[-1] and t[0] in "\"'“”":
         t = t[1:-1]
     return t.strip()
+
+
+def check_key(provider: str, key: str, ollama_url: str = "") -> tuple[bool, str]:
+    """Cheap request that proves a key works. Returns (ok, message)."""
+    try:
+        if provider == "groq":
+            r = requests.get("https://api.groq.com/openai/v1/models",
+                             headers={"Authorization": f"Bearer {key}"}, timeout=10)
+        elif provider == "openai":
+            r = requests.get("https://api.openai.com/v1/models",
+                             headers={"Authorization": f"Bearer {key}"}, timeout=10)
+        elif provider == "anthropic":
+            r = requests.get("https://api.anthropic.com/v1/models",
+                             headers={"x-api-key": key, "anthropic-version": "2023-06-01"}, timeout=10)
+        elif provider == "ollama":
+            r = requests.get(f"{ollama_url.rstrip('/')}/api/tags", timeout=5)
+        else:
+            return False, "Unknown provider"
+    except requests.RequestException as e:
+        return False, f"Couldn't reach {provider}: {e.__class__.__name__}"
+    if r.status_code in (401, 403):
+        return False, "That key was rejected"
+    if r.status_code >= 400:
+        return False, f"{provider} answered {r.status_code}"
+    return True, "Connected"

@@ -4,6 +4,8 @@
 
 hush is an open-source, cross-platform voice dictation app in the spirit of Wispr Flow. It works in every app: Slack, Gmail, Cursor, Notion, iMessage, your terminal. It's free, runs on your own API keys (or fully offline), and has no word limits.
 
+![Hush home](docs/home.png)
+
 ```
 you say:  "um so lets meet at 2, actually no, 3, and uh bring the deck press enter"
 it types: "Let's meet at 3 and bring the deck."   ⏎
@@ -23,7 +25,9 @@ it types: "Let's meet at 3 and bring the deck."   ⏎
 | **Whisper mode** | Boosts quiet speech so you can dictate softly in a library or open office. |
 | **"Press enter"** | End with "press enter" to send the message. |
 | **100+ languages** | Auto-detect or pin a language. |
-| **History & stats** | Searchable history, words dictated, WPM, time saved and streak. Stored locally in SQLite. |
+| **Desktop app** | A native window with Home (history and stats), Notes, Dictionary, Snippets, Style and Settings, plus a first-run setup that checks your mic and key. |
+| **Notes** | Dictate into a scratchpad instead of the focused app. Autosaves. |
+| **History & stats** | Searchable history, words dictated, WPM, time saved and streak. Export to JSON, auto-delete after a set time. Stored locally in SQLite. |
 | **Paste last** | Missed the text box? `Ctrl+Alt+V` (`Cmd+Option+V` on Mac) pastes your last dictation again. |
 | **Your choice of AI** | Groq (default, fastest), OpenAI, Anthropic, Ollama, or local Whisper with no internet at all. |
 | **Private by default** | No account, no telemetry. Audio only goes to the provider you pick, or nowhere in local mode. |
@@ -41,6 +45,12 @@ hush                       # start it
 ```
 
 The quickest setup is a free [Groq API key](https://console.groq.com/keys). It handles both transcription (Whisper Large v3 Turbo) and formatting (Llama 3.3 70B), and a full day of dictation costs a few cents at most.
+
+The first time it starts, the Hush window opens and walks you through picking a microphone, adding a key and trying your shortcut. Open it again any time with `hush app`, the tray icon, or the shortcut below.
+
+| | |
+|---|---|
+| ![Style](docs/style.png) | ![Settings](docs/settings.png) |
 
 Check that everything works with:
 
@@ -69,9 +79,10 @@ Install `xdotool` and `xclip` (or `xsel`). Wayland isn't supported yet.
 | Command mode | hold it + **Shift** | same |
 | Cancel | **Esc** | **Esc** |
 | Paste last | `Cmd+Option+V` | `Ctrl+Alt+V` |
-| Dashboard | `Cmd+Option+U` | `Ctrl+Alt+U` or the tray icon |
+| Open the app | `Cmd+Option+U` | `Ctrl+Alt+U` or the tray icon |
+| Settings (in the app) | `Cmd+,` | `Ctrl+,` |
 
-Everything is configurable from the dashboard (`hush dashboard`) or in `~/.hush/config.json`.
+Everything is configurable in the app's Settings or in `~/.hush/config.json`.
 
 ## How it works
 
@@ -95,7 +106,9 @@ hotkey ──► mic (16 kHz) ──► whisper mode boost ──► Whisper (Gr
 | `hush/engine.py` | The pipeline |
 | `hush/system.py` | Focused-app detection, paste, selection capture per OS |
 | `hush/overlay.py` | Floating waveform pill |
-| `hush/dashboard.py` | Local dashboard, localhost only and token-protected |
+| `hush/dashboard.py` | Local API behind the app window, localhost only and token-protected |
+| `hush/window.py` | Native app window (pywebview: WebKit on macOS, WebView2 on Windows) |
+| `hush/ui/` | The app interface: plain HTML, CSS and JS, fonts and icons bundled for offline use |
 
 ## Development
 
@@ -110,9 +123,12 @@ pytest
 - [ ] Auto-learn dictionary words from your corrections
 - [ ] Packaged `.app` / `.exe` builds
 - [ ] Wayland support
-- [ ] Notes: dictate into a scratchpad instead of the focused app
 
 PRs welcome.
+
+## Credits
+
+Instrument Sans and DM Mono under the SIL Open Font License. Icons from [Lucide](https://lucide.dev) (ISC).
 
 ## License
 

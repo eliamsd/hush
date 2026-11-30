@@ -26,7 +26,44 @@ class History:
                     seconds REAL, words INTEGER, latency_ms INTEGER, error TEXT
                 )"""
             )
+            self._db.execute(
+                """CREATE TABLE IF NOT EXISTS notes (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    created REAL NOT NULL, updated REAL NOT NULL, text TEXT NOT NULL
+                )"""
+            )
             self._db.commit()
+
+    # ------------------------------------------------------------------ notes
+    def notes(self) -> list[dict]:
+        with self._lock:
+            return [dict(r) for r in self._db.execute("SELECT * FROM notes ORDER BY updated DESC")]
+
+    def save_note(self, text: str, note_id: int | None = None) -> dict:
+        now = time.time()
+        with self._lock:
+            if note_id:
+                self._db.execute("UPDATE notes SET text=?, updated=? WHERE id=?", (text, now, note_id))
+            else:
+                note_id = self._db.execute(
+                    "INSERT INTO notes (created, updated, text) VALUES (?,?,?)", (now, now, text)
+                ).lastrowid
+            self._db.commit()
+            return dict(self._db.execute("SELECT * FROM notes WHERE id=?", (note_id,)).fetchone())
+
+    def delete_note(self, note_id: int) -> None:
+        with self._lock:
+            self._db.execute("DELETE FROM notes WHERE id=?", (note_id,))
+            self._db.commit()
+
+    def prune(self, days: int) -> int:
+        """Delete history older than `days` (0 keeps everything)."""
+        if days <= 0:
+            return 0
+        with self._lock:
+            n = self._db.execute("DELETE FROM entries WHERE ts < ?", (time.time() - days * 86400,)).rowcount
+            self._db.commit()
+            return n
 
     def add(self, *, app: str, mode: str, raw: str, final: str, seconds: float,
             latency_ms: int, error: str = "", ts: float | None = None) -> int:

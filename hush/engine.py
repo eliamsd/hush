@@ -63,10 +63,63 @@ class Engine:
         self.mode = "dictate"
         self.target = system.Target()
         self._lock = threading.Lock()
+        self.state = "idle"  # idle | listening | processing | error
+        self.paused = False  # hotkeys ignored (e.g. while the app records a new shortcut)
+        self.last_error = ""
+        self._monitor_until = 0.0
 
     def _ui(self, state: str) -> None:
+        self.state = {"hidden": "idle"}.get(state, state)
         if self.ui:
             self.ui.set_state(state, self.mode)
+
+    def _device(self):
+        return self.cfg.get("input_device") or None
+
+    # ------------------------------------------------------- app-side helpers
+    def monitor(self, on: bool) -> None:
+        """Open the mic without dictating so the app can show a live level."""
+        with self._lock:
+            if on and not self.recorder.recording:
+                self.recorder.start(self._device())
+                self.mode = "monitor"
+            elif not on and self.mode == "monitor" and self.recorder.recording:
+                self.recorder.stop()
+                self.mode = "dictate"
+
+    def record_note(self, action: str) -> dict:
+        """Start/stop a dictation that becomes a note instead of being pasted."""
+        if action == "start":
+            with self._lock:
+                if self.recorder.recording:
+                    if self.mode != "monitor":
+                        return {"ok": False, "error": "Already listening"}
+                    self.recorder.stop()
+                self.mode = "note"
+                self.recorder.start(self._device())
+            self.state = "listening"
+            return {"ok": True}
+        with self._lock:
+            if not self.recorder.recording or self.mode != "note":
+                return {"ok": False, "error": "Not recording"}
+            seconds = time.time() - self.recorder.started_at
+            samples = self.recorder.stop()
+        self.state = "processing"
+        try:
+            if audio.is_silent(samples):
+                return {"ok": False, "error": "Didn't catch anything. Check your microphone."}
+            if self.cfg["whisper_mode"]:
+                samples = audio.boost_quiet(samples)
+            d = self.cfg["dictionary"]
+            raw = providers.transcribe(self.cfg, audio.to_wav(samples), text.transcription_hint(d["words"], d["replacements"]))
+            final, _ = build_final_text(self.cfg, raw, "Notes", "")
+            self.history.add(app="Notes", mode="note", raw=raw, final=final, seconds=seconds, latency_ms=0)
+            return {"ok": True, "text": final}
+        except Exception as e:
+            return {"ok": False, "error": str(e)}
+        finally:
+            self.state = "idle"
+            self.mode = "dictate"
 
     def _sound(self, name: str) -> None:
         if self.cfg["sounds"]:
@@ -74,13 +127,17 @@ class Engine:
 
     # ---------------------------------------------------------- hotkey hooks
     def start(self, mode: str) -> None:
+        if self.paused:
+            return
         with self._lock:
             if self.recorder.recording:
-                return
+                if self.mode != "monitor":
+                    return
+                self.recorder.stop()
             self.mode = mode
             self.target = system.focused()
             try:
-                self.recorder.start()
+                self.recorder.start(self._device())
             except Exception as e:
                 print(f"[hush] microphone error: {e}")
                 self._sound("error")
@@ -94,7 +151,7 @@ class Engine:
 
     def cancel(self, reason: str = "esc") -> None:
         with self._lock:
-            if self.recorder.recording:
+            if self.recorder.recording and self.mode not in ("note", "monitor"):
                 self.recorder.stop()
         self._ui("hidden")
         if reason == "esc":
@@ -102,7 +159,7 @@ class Engine:
 
     def stop(self) -> None:
         with self._lock:
-            if not self.recorder.recording:
+            if not self.recorder.recording or self.mode in ("note", "monitor"):
                 return
             seconds = time.time() - self.recorder.started_at
             samples = self.recorder.stop()
@@ -141,7 +198,7 @@ class Engine:
                 system.press_enter()
             self._ui("hidden")
         except Exception as e:
-            err = str(e)
+            err = self.last_error = str(e)
             print(f"[hush] {e}")
             self._sound("error")
             self._ui("error")

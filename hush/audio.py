@@ -20,7 +20,7 @@ class Recorder:
         self.level = 0.0  # 0..1, live mic level for the overlay
         self.started_at = 0.0
 
-    def start(self) -> None:
+    def start(self, device=None) -> None:
         import sounddevice as sd
 
         with self._lock:
@@ -28,7 +28,8 @@ class Recorder:
             self.level = 0.0
             self.started_at = time.time()
             self._stream = sd.InputStream(
-                samplerate=SAMPLE_RATE, channels=1, dtype="float32", callback=self._on_audio
+                samplerate=SAMPLE_RATE, channels=1, dtype="float32", callback=self._on_audio,
+                device=device,
             )
             self._stream.start()
 
@@ -52,6 +53,20 @@ class Recorder:
     @property
     def recording(self) -> bool:
         return self._stream is not None
+
+
+def input_devices() -> list[dict]:
+    try:
+        import sounddevice as sd
+
+        default = sd.default.device[0] if isinstance(sd.default.device, (list, tuple)) else None
+        out = []
+        for i, d in enumerate(sd.query_devices()):
+            if d.get("max_input_channels", 0) > 0:
+                out.append({"id": d["name"], "name": d["name"], "default": i == default})
+        return out
+    except Exception:
+        return []
 
 
 def boost_quiet(audio: np.ndarray) -> np.ndarray:
